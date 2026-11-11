@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'" />
+    <title>EVE Tool overlay</title>
+    <link rel="stylesheet" href="overlay.css" />
+  </head>
+  <body>
+    <div id="panel" class="panel">
+      <header id="bar" title="Drag to move (unless locked)">
+        <span id="rec" class="rec" title="Session running"></span>
+        <span class="brand">EVE TOOL</span>
+        <span id="timer" class="timer" title="Active session time (pauses not counted)">--:--</span>
+        <span class="spacer"></span>
+        <button id="b-undo" class="icon" title="Undo the last Cleared / Hack failed / Lost / Skip / Site done">↶</button>
+        <button id="b-collapse" class="icon" title="Collapse or expand the overlay">▾</button>
+        <button id="b-lock" class="icon" title="Lock the overlay in place (no moving or resizing)">◇</button>
+      </header>
+
+      <section id="where" class="where" title="Current system, from EVE's Local chat log">
+        <span id="sys" class="sys">No system yet</span>
+        <span id="sigs" class="dim"></span>
+      </section>
+
+      <section id="site" class="site"></section>
+      <ul id="list" class="list"></ul>
+      <section id="unassigned" class="unassigned" hidden></section>
+      <section id="question" class="question" hidden></section>
+
+      <section class="isk" title="Value of logged loot at the best hub buy order, before tax">
+        <div><label>SITE</label><b id="isk-site">0</b></div>
+        <div><label>SESSION</label><b id="isk-session">0</b></div>
+        <div><label>PER HOUR</label><b id="isk-hour">0</b></div>
+      </section>
+
+      <section id="buttons" class="buttons"></section>
+      <ul id="toasts" class="toasts"></ul>
+    </div>
+    <script src="overlay.js"></script>
+  </body>
+</html>

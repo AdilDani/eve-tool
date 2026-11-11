@@ -1,9 +1,19 @@
-// The only bridge between the page and the main process: a fixed list of
-// requests and events, nothing else.
+// The only bridge between the pages (main window and overlay) and the main
+// process: a fixed list of requests and events, nothing else.
 const { contextBridge, ipcRenderer } = require('electron');
 
-const REQUESTS = new Set(['settings:get', 'settings:set', 'plan:run', 'runs:list', 'runs:get', 'map:get', 'app:info', 'claude:review', 'run:openFolder', 'run:openReport', 'open:external']);
-const EVENTS = new Set(['plan:progress', 'review:updated']);
+const REQUESTS = new Set([
+  // Sell Planner
+  'settings:get', 'settings:set', 'plan:run', 'runs:list', 'runs:get', 'map:get', 'app:info', 'claude:review', 'run:openFolder', 'run:openReport', 'open:external',
+  // Exploration log
+  'logger:state', 'logger:start', 'logger:resume', 'logger:end', 'logger:act', 'logger:select', 'logger:answer', 'logger:assignLoot', 'logger:sessions', 'logger:setSystem', 'logger:paste',
+  // Settings, overlay
+  'tool:settings', 'tool:saveSettings', 'tool:setHotkey', 'tool:resetHotkeys', 'tool:dismissReminder', 'tool:openDataFolder', 'tool:openDict', 'tool:pickChatDir',
+  'overlay:set', 'overlay:show', 'overlay:resetPosition',
+  // Stats and the optional EVE login
+  'stats:get', 'stats:export', 'sso:status', 'sso:setClientId', 'sso:login', 'sso:logout',
+]);
+const EVENTS = new Set(['plan:progress', 'review:updated', 'logger:state', 'logger:toast']);
 
 contextBridge.exposeInMainWorld('esp', {
   inApp: true,

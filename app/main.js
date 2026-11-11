@@ -1,5 +1,8 @@
 // Electron main process: one window, the planner behind it.
-const { app, BrowserWindow, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, clipboard } = require('electron');
+const { Explorer } = require('./explorer');
+const { registerStats } = require('./stats');
+const { Sso } = require('../logger/sso');
 const fs = require('fs');
 const path = require('path');
 const { handlers } = require('./handlers');
@@ -8,6 +11,16 @@ const { dirs, ensureDirs } = require('../planner/paths');
 const { pruneCache } = require('../planner/http');
 
 let win = null;
+let explorer = null;
+
+// One copy of the app at a time: a second start just brings the window forward.
+if (!app.requestSingleInstanceLock()) app.quit();
+app.on('second-instance', () => {
+  if (win) {
+    if (win.isMinimized()) win.restore();
+    win.focus();
+  }
+});
 const watched = new Map(); // review file -> run id
 
 function send(channel, payload) {
@@ -45,6 +58,7 @@ function createWindow() {
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   win.on('closed', () => {
     win = null;
+    app.quit(); // closing the main window closes the overlay too
   });
 }
 
@@ -84,10 +98,97 @@ app.whenReady().then(() => {
   }
   registerIpc();
   createWindow();
+  explorer = new Explorer({ getMainWindow: () => win });
+  explorer
+    .start()
+    .then(() => {
+      registerStats({ db: explorer.db, getHubs: () => explorer.settings.hubs });
+      explorer.sso = new Sso({ db: explorer.db, onLocation: (loc) => explorer.onSsoLocation(loc), onChange: () => explorer.scheduleBroadcast() });
+      explorer.sso.registerIpc();
+      explorer.sso.start();
+    })
+    .catch((err) => console.error('Exploration log failed to start:', err));
 
   const i = process.argv.indexOf('--smoke');
   if (i !== -1) smokeTest(process.argv[i + 1] || 'smoke', process.argv[i + 2]).finally(() => app.quit());
+  const j = process.argv.indexOf('--smoke-explore');
+  if (j !== -1) smokeExplore(process.argv[j + 1] || 'smoke').finally(() => app.quit());
 });
+
+app.on('will-quit', () => {
+  if (explorer) explorer.stop();
+  if (explorer && explorer.sso) explorer.sso.stop();
+});
+
+// Self-check of the exploration side: `electron . --smoke-explore <outPrefix>`
+// Run it with ESP_DATA_DIR pointing at a scratch folder: it writes sample
+// copies to the clipboard (and puts back what was there), presses the
+// actions, and saves screenshots of the overlay and the Explore tab.
+async function smokeExplore(prefix) {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const report = { ok: false };
+  const before = clipboard.readText();
+  const shoot = async (w, name) => {
+    await sleep(400);
+    await w.webContents.capturePage();
+    await sleep(250);
+    fs.writeFileSync(`${prefix}-${name}.png`, (await w.webContents.capturePage()).toPNG());
+  };
+  try {
+    await new Promise((r) => win.webContents.once('did-finish-load', r));
+    for (let n = 0; n < 60 && !(explorer && explorer.log && explorer.overlay); n++) await sleep(250);
+    await sleep(1000);
+    explorer.onSystemSeen('X-7OMU', 'chatlog');
+    const copy = async (text) => {
+      clipboard.writeText(text);
+      await sleep(700);
+    };
+    await copy(`ABC-123	Cosmic Signature	Relic Site	Ruined Guristas Temple Site	100.0%	4.32 AU
+DEF-456	Cosmic Signature	Data Site	Central Guristas Survey Site	100.0%	12.1 AU
+GHI-789	Cosmic Signature	Gas Site		22.0%	8 AU`);
+    await copy(`Guristas Remains	Remains	16 km
+Guristas Rubble	Rubble	8 km
+Guristas Ruins	Ruins	31 km
+Guristas Remains	Remains	22 km
+Guristas Remains	Remains	27 km
+Guristas Ruins	Ruins	40 km
+Strange Beacon Thing	Strange Beacon Thing	20 km`);
+    await copy(`Core Scanner Probe I	8
+Nanite Repair Paste	20`);
+    explorer.act('cleared', 'smoke');
+    await copy(`Core Scanner Probe I	8
+Nanite Repair Paste	20
+Thruster Console	40
+Intact Armor Plates	2`);
+    explorer.act('failed', 'smoke');
+    explorer.act('lost', 'smoke');
+    await sleep(2500); // prices
+    const s = explorer.state();
+    report.system = s.system && s.system.name;
+    report.site = s.site && s.site.name;
+    report.containers = s.site && s.site.containers.map((c) => `${c.base}:${c.state}`);
+    report.siteIsk = s.site && Math.round(s.site.isk);
+    report.questions = s.questions.map((q) => q.type);
+    report.chat = s.chat.ok;
+    report.hotkeyProblems = s.hotkeyProblems;
+    report.overlayFocusable = explorer.overlay.isFocusable();
+    await shoot(explorer.overlay, 'overlay');
+    await win.webContents.executeJavaScript("document.getElementById('tour').hidden = true; document.querySelector('[data-view=explore]').click(); true");
+    await shoot(win, 'explore');
+    await win.webContents.executeJavaScript("document.querySelector('[data-view=stats]').click(); true");
+    await shoot(win, 'stats');
+    await win.webContents.executeJavaScript("document.querySelector('[data-view=settings]').click(); true");
+    await shoot(win, 'settings');
+    await win.webContents.executeJavaScript("document.querySelector('[data-view=help]').click(); true");
+    await shoot(win, 'help');
+    report.ok = !!(report.site && report.containers && report.containers.length === 6);
+  } catch (err) {
+    report.error = err.stack;
+  } finally {
+    clipboard.writeText(before);
+  }
+  console.log(`SMOKE ${JSON.stringify(report)}`);
+}
 
 // Self-check: `electron . --smoke <outPrefix> [loot.txt]`
 // Drives the real window the way a person would: pastes the loot file,

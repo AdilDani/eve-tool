@@ -1,0 +1,19 @@
+{
+  "_readme": "Which scanned objects count as hackable containers. The app copies this file to data/containers.json the first time it runs; edit that copy. A name matches when it is one of the container names below, with or without a faction in front ('Guristas Remains' matches 'Remains'). Answers you give in the overlay ('Container? Yes / No / Ignore') are saved in 'yes' and 'no'.",
+  "relic": {
+    "Debris": "very easy",
+    "Rubble": "easy",
+    "Remains": "medium",
+    "Ruins": "hard"
+  },
+  "data": {
+    "Info Shard": "very easy",
+    "Com Tower": "easy",
+    "Mainframe": "medium",
+    "Databank": "hard"
+  },
+  "factions": ["Angel", "Blood Raider", "Blood", "Guristas", "Sansha", "Sansha's", "Serpentis", "Rogue Drone", "Drone", "Sleeper", "Triglavian", "EDENCOM"],
+  "yes": {},
+  "no": [],
+  "neverAsk": ["Planet", "Moon", "Sun", "Stargate", "Asteroid Belt", "Station", "Wreck", "Cargo Container", "Customs Office", "Beacon", "Capsule", "Cosmic Signature", "Cosmic Anomaly", "Mobile Depot", "Mobile Tractor Unit", "Interbus Customs Office", "Planetary Customs Office", "Skyhook", "Sovereignty Hub", "Infrastructure Hub", "Upwell", "Citadel", "Engineering Complex", "Refinery", "Ansiblex Jump Bridge", "Pharolux Cyno Beacon"]
+}

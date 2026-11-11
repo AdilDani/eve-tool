@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node planner/cli.js:*)",
+      "WebSearch",
+      "WebFetch(domain:zkillboard.com)",
+      "WebFetch(domain:forums.eveonline.com)",
+      "WebFetch(domain:www.reddit.com)",
+      "Edit(/data/runs/**)"
+    ]
+  }
+}

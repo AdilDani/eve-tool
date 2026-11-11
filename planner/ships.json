@@ -1,0 +1,57 @@
+{
+  "_note": "Ships an Alpha clone can fly for hauling loot. Cargo and hull price are read live (static data and market average). EHP and align time are rough figures for a sensible cheap fit, not exact: change them here or in the app's settings if you know your own fit.",
+  "ganker": {
+    "ship": "Catalyst",
+    "dps": 600,
+    "costIsk": 10000000,
+    "_note": "Assumed suicide-gank Catalyst: about 600 damage per second with a fit worth about 10M ISK. Loot drops with 50% chance per stack."
+  },
+  "concordResponseSec": { "1.0": 6, "0.9": 6, "0.8": 7, "0.7": 10, "0.6": 14, "0.5": 19 },
+  "presets": [
+    {
+      "key": "explo-frigate",
+      "label": "T1 exploration frigate",
+      "short": "T1 exploration frigate",
+      "examples": "Heron, Imicus, Probe, Magnate",
+      "typeName": "Heron",
+      "ehp": 4000,
+      "alignSec": 4,
+      "premium": false,
+      "note": "The ship you already scan in. Fast to align, tiny tank."
+    },
+    {
+      "key": "tanked-hauler",
+      "label": "Tanked T1 hauler",
+      "short": "tanked T1 hauler",
+      "examples": "Badger, Nereus, Sigil, Wreathe",
+      "typeName": "Badger",
+      "ehp": 20000,
+      "alignSec": 9,
+      "premium": false,
+      "note": "Small hauler fitted for tank instead of cargo."
+    },
+    {
+      "key": "cargo-hauler",
+      "label": "Cargo-fit T1 hauler",
+      "short": "cargo-fit T1 hauler",
+      "examples": "Tayra, Iteron Mark V, Bestower, Mammoth",
+      "typeName": "Tayra",
+      "cargoM3": 30000,
+      "ehp": 7000,
+      "alignSec": 12,
+      "premium": false,
+      "note": "Big hold with cargo expanders, paper tank. Only for bulky, cheap loads."
+    },
+    {
+      "key": "gnosis",
+      "label": "Brick-tanked Gnosis",
+      "short": "brick-tanked Gnosis",
+      "examples": "Gnosis battlecruiser",
+      "typeName": "Gnosis",
+      "ehp": 90000,
+      "alignSec": 9,
+      "premium": true,
+      "note": "50M+ hull. Small hold, very large tank: for compact, valuable loot."
+    }
+  ]
+}

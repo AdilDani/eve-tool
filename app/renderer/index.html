@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'" />
+    <title>EVE Tool</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <!-- One bar on top: the parts of the app. Each part is a view below it. -->
+    <nav id="appnav">
+      <span class="brand">EVE TOOL</span>
+      <button data-view="sell" title="Find where to sell your loot">Sell</button>
+      <button data-view="explore" title="Log exploration sessions: start, resume, end, and see the current site">Explore</button>
+      <button data-view="stats" title="ISK per hour, fail rates and spawn statistics from your logged sessions">Stats</button>
+      <button data-view="settings" title="Hotkeys, overlay, clipboard watcher, prices and EVE login">Settings</button>
+      <button data-view="help" class="help-btn" title="Cheat sheet: every button, hotkey and copy, and the normal flow for a site">?</button>
+      <span id="nav-status" class="nav-status"></span>
+    </nav>
+
+    <div id="view-sell" class="view sell">
+    <!-- Left: the one thing you do here. Everything optional is folded away. -->
+    <aside id="side">
+      <h1>Sell Planner</h1>
+
+      <textarea id="paste" spellcheck="false" aria-label="Loot to sell" placeholder="Paste your loot here, one item per line:&#10;&#10;Thruster Console&#9;235&#10;Datacore - Nanite Engineering&#9;10&#10;Impetus Console&#9;9"></textarea>
+
+      <label class="from">Starting from
+        <input id="s-start" type="text" list="system-names" autocomplete="off" />
+        <datalist id="system-names"></datalist>
+      </label>
+
+      <button id="plan-btn" class="primary">Plan sale</button>
+      <div id="progress" class="progress" hidden>
+        <div class="bar"><div id="progress-fill"></div></div>
+        <p id="progress-text"></p>
+      </div>
+      <p id="error" class="error" hidden></p>
+
+      <details class="fold">
+        <summary>Settings</summary>
+        <div class="settings">
+          <label>Lowest security to fly through <select id="s-minsec"></select></label>
+          <label>Stops, at most
+            <select id="s-stops">
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+            </select>
+          </label>
+          <label>Count the trip back home <input id="s-return" type="checkbox" /></label>
+          <label>An extra jump must earn (ISK) <input id="s-iskjump" type="number" min="0" step="10000" /></label>
+          <label>Accounting level (sales tax) <select id="s-accounting"></select></label>
+          <label>Broker Relations level (broker fee) <select id="s-brokerrel"></select></label>
+          <label class="stack">My standings, one per line
+            <textarea id="s-standings" rows="3" spellcheck="false" placeholder="Brutor Tribe 2.15&#10;Minmatar Republic 1.2"></textarea>
+          </label>
+          <p class="small">Standings with NPC corporations and factions lower your broker fee in their stations. Use the base value, without skill bonuses. Leave empty if you have none.</p>
+          <label>Include player structures <input id="s-structures" type="checkbox" /></label>
+          <label>Ship budget (ISK) <input id="s-budget" type="number" min="0" step="1000000" /></label>
+          <label>My ship's EHP <input id="s-ehp" type="number" min="0" step="500" placeholder="typical" /></label>
+          <label class="stack">Regions to skip <input id="s-exclude" type="text" placeholder="e.g. The Forge, Domain" /></label>
+        </div>
+        <p id="data-status" class="small"></p>
+      </details>
+
+      <details class="fold">
+        <summary>Earlier plans</summary>
+        <ul id="runs"></ul>
+      </details>
+    </aside>
+
+    <!-- Right: the answer first, then alternatives, then details in tabs. -->
+    <main id="main">
+      <div id="empty" class="empty">
+        <h2>Paste your loot, press Plan sale</h2>
+        <p>You get the best place to sell, what it pays, how far it is and how risky the trip looks.</p>
+        <p class="small">The first plan downloads the map once (about 100 MB).</p>
+      </div>
+      <div id="result" hidden>
+        <section id="hero"></section>
+        <section id="notices"></section>
+        <section id="options"></section>
+        <nav id="tabs"></nav>
+        <section id="tab"></section>
+      </div>
+    </main>
+    </div>
+
+    <div id="view-explore" class="view page" hidden></div>
+    <div id="view-stats" class="view page" hidden></div>
+    <div id="view-settings" class="view page" hidden></div>
+    <div id="view-help" class="view page" hidden></div>
+    <div id="tour" hidden></div>
+
+    <script src="map.js"></script>
+    <script src="app.js"></script>
+    <script src="shell.js"></script>
+  </body>
+</html>

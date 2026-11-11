@@ -1,0 +1,180 @@
+// Electron main process: one window, the planner behind it.
+const { app, BrowserWindow, ipcMain, shell } = require('electron');
+const fs = require('fs');
+const path = require('path');
+const { handlers } = require('./handlers');
+const { openReview } = require('./claude');
+const { dirs, ensureDirs } = require('../planner/paths');
+const { pruneCache } = require('../planner/http');
+
+let win = null;
+const watched = new Map(); // review file -> run id
+
+function send(channel, payload) {
+  if (win && !win.isDestroyed()) win.webContents.send(channel, payload);
+}
+
+// Claude writes its verdict to data/runs/<id>/review.md; tell the window
+// when that file appears or changes.
+function watchReview(runId, file) {
+  if (watched.has(file)) return;
+  watched.set(file, runId);
+  fs.watchFile(file, { interval: 2000 }, (cur, prev) => {
+    if (cur.size > 0 && cur.mtimeMs !== prev.mtimeMs) send('review:updated', { id: runId });
+  });
+}
+
+function createWindow() {
+  win = new BrowserWindow({
+    width: 1440,
+    height: 940,
+    minWidth: 980,
+    minHeight: 640,
+    backgroundColor: '#0c1015',
+    title: 'EVE Tool',
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', (e) => e.preventDefault());
+  win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  win.on('closed', () => {
+    win = null;
+  });
+}
+
+function registerIpc() {
+  for (const [name, fn] of Object.entries(handlers)) {
+    ipcMain.handle(name, (_event, payload) => (name === 'plan:run' ? fn(payload, (e) => send('plan:progress', e)) : fn(payload)));
+  }
+  ipcMain.handle('claude:review', async (_event, payload) => {
+    const res = await openReview(payload && payload.runId, payload && payload.option);
+    watchReview(String(payload.runId), res.reviewFile);
+    return { ok: true, terminal: res.terminal };
+  });
+  ipcMain.handle('run:openFolder', async (_event, id) => {
+    const dir = path.join(dirs.runs, path.basename(String(id || '')));
+    if (fs.existsSync(dir)) await shell.openPath(dir);
+    return true;
+  });
+  ipcMain.handle('run:openReport', async (_event, id) => {
+    const file = path.join(dirs.runs, path.basename(String(id || '')), 'report.html');
+    if (!fs.existsSync(file)) throw new Error('This plan has no report (plans made before reports existed do not).');
+    await shell.openPath(file);
+    return true;
+  });
+  ipcMain.handle('open:external', async (_event, url) => {
+    // Links in a review open in the normal browser, and only web links.
+    if (typeof url === 'string' && /^https:\/\/[^\s]+$/i.test(url)) await shell.openExternal(url);
+    return true;
+  });
+}
+
+app.whenReady().then(() => {
+  ensureDirs();
+  try {
+    pruneCache();
+  } catch {
+    /* a locked cache file is not worth failing the start for */
+  }
+  registerIpc();
+  createWindow();
+
+  const i = process.argv.indexOf('--smoke');
+  if (i !== -1) smokeTest(process.argv[i + 1] || 'smoke', process.argv[i + 2]).finally(() => app.quit());
+});
+
+// Self-check: `electron . --smoke <outPrefix> [loot.txt]`
+// Drives the real window the way a person would: pastes the loot file,
+// presses Plan sale, waits for the result, then checks that a review file
+// written to the plan's folder shows up on screen. Saves screenshots as
+// <outPrefix>-plan.png and <outPrefix>-review.png and prints what it saw.
+async function smokeTest(prefix, lootFile) {
+  const js = (code) => win.webContents.executeJavaScript(code, true);
+  const shot = async (name) => {
+    await new Promise((r) => setTimeout(r, 400));
+    await win.webContents.capturePage(); // the first capture can return the previous frame
+    await new Promise((r) => setTimeout(r, 300));
+    fs.writeFileSync(`${prefix}-${name}.png`, (await win.webContents.capturePage()).toPNG());
+  };
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const report = { ok: false };
+  try {
+    await new Promise((r) => win.webContents.once('did-finish-load', r));
+    await sleep(1500);
+    report.bridge = await js('!!(window.esp && window.esp.inApp)');
+    report.startSystem = await js("document.getElementById('s-start').value");
+    if (lootFile) {
+      const text = fs.readFileSync(lootFile, 'utf8');
+      await js(`document.getElementById('paste').value = ${JSON.stringify(text)}; document.getElementById('plan-btn').click(); true`);
+      const seen = new Set();
+      for (let n = 0; n < 240; n++) {
+        await sleep(500);
+        const s = await js("({ busy: document.getElementById('plan-btn').disabled, text: document.getElementById('progress-text').textContent, error: document.getElementById('error').textContent, shown: !document.getElementById('result').hidden })");
+        if (s.text) seen.add(s.text.replace(/\d+/g, '#'));
+        if (!s.busy) {
+          report.error = s.error || null;
+          report.resultShown = s.shown;
+          break;
+        }
+      }
+      report.progressSeen = [...seen];
+      report.cards = await js("document.querySelectorAll('#options .opt').length");
+      report.recommended = await js("(document.querySelector('#hero .isk') || {}).textContent || null");
+      report.tabs = await js("[...document.querySelectorAll('#tabs button')].map((b) => b.textContent)");
+      report.mapSystems = await js('state.map.length');
+      await shot('plan');
+      await js("document.querySelectorAll('#tabs button')[1].click(); true");
+      await sleep(300);
+      await js("document.getElementById('map').scrollIntoView({ block: 'center' }); true");
+      await sleep(300);
+      await shot('route');
+      // The second map view, when this plan has one.
+      if (await js("!!document.querySelector('.seg button:nth-child(2)') && (document.querySelector('.seg button:nth-child(2)').click(), true)")) {
+        await sleep(500);
+        await shot('market');
+      }
+      await js("document.querySelectorAll('#tabs button')[2].click(); true");
+      await sleep(500);
+      await shot('ship');
+      await js("document.querySelectorAll('#tabs button')[0].click(); document.querySelector('#side details').open = true; document.getElementById('main').scrollTop = 520; true");
+      await sleep(300);
+      await shot('settings');
+      await js("document.querySelector('#side details').open = false; true");
+      const runId = await js('state.plan && state.plan.id');
+      if (runId) {
+        // The same watcher the Ask Claude button starts, minus the terminal.
+        const file = path.join(dirs.runs, runId, 'review.md');
+        watchReview(runId, file);
+        await sleep(2500);
+        fs.writeFileSync(file, '## Verdict: Go with care\n\nSmoke test review, not written by Claude.\n\n- **Rens**: nothing reported this week\n- Source: https://zkillboard.com/system/30002510/\n');
+        for (let n = 0; n < 20 && !report.reviewShown; n++) {
+          await sleep(500);
+          report.reviewShown = await js("!!document.querySelector('.review h4')");
+        }
+        await js("document.querySelector('.review') && document.querySelector('.review').scrollIntoView({ block: 'center' }); true");
+        await sleep(400);
+        await shot('review');
+        fs.unlinkSync(file);
+      }
+    } else {
+      await shot('plan');
+    }
+    report.ok = !report.error && (!lootFile || (report.resultShown && report.cards > 0 && report.reviewShown));
+  } catch (err) {
+    report.error = err.message;
+  }
+  // Leave nothing of the test behind in the window's saved state.
+  await js("try { localStorage.removeItem('esp.paste'); } catch {} true").catch(() => {});
+  console.log(`SMOKE ${JSON.stringify(report)}`);
+}
+
+app.on('window-all-closed', () => {
+  for (const file of watched.keys()) fs.unwatchFile(file);
+  app.quit();
+});

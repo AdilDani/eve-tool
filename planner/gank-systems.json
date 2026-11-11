@@ -1,0 +1,12 @@
+{
+  "_note": "High-sec systems players commonly name as gank spots, shown as a reminder in the sell report when a loaded leg passes through them. The live zKillboard numbers in each plan are the real measure. Edit freely.",
+  "systems": [
+    { "name": "Uedama", "note": "0.5 choke point between Jita and Amarr; freighters and haulers are ganked here daily." },
+    { "name": "Sivala", "note": "0.6 system next to Uedama on the Jita-Amarr pipe; gate camps for haulers." },
+    { "name": "Madirmilire", "note": "Busy Amarr-side pipe system with regular hauler ganks." },
+    { "name": "Aufay", "note": "0.5 system on the Dodixie-Hek route; regular hauler ganks." },
+    { "name": "Balle", "note": "0.5 system on the Dodixie-Hek route; regular hauler ganks." },
+    { "name": "Juunigaishi", "note": "Low-security-adjacent Caldari pipe system with gank activity." },
+    { "name": "Hasateem", "note": "0.5 pipe system near Amarr with gank activity." }
+  ]
+}

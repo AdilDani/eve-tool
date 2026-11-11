@@ -5,7 +5,11 @@
   "description": "EVE Online Sell Planner and Exploration Logger",
   "main": "app/main.js",
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "test": "node --test \"test/*.test.js\"",
+    "plan": "node planner/cli.js plan",
+    "setup": "node planner/cli.js setup",
+    "dev": "node tools/dev-server.js"
   },
   "devDependencies": {
     "electron": "^38.8.6"

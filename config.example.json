@@ -1,0 +1,5 @@
+{
+  "_readme": "Copy this file to config.json (which git ignores) and fill in the client ID of the app you registered at https://developers.eveonline.com. Only needed for the optional EVE login.",
+  "esiClientId": "",
+  "esiCallbackPort": 51515
+}

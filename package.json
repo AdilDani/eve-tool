@@ -1,0 +1,13 @@
+{
+  "name": "eve-tool",
+  "version": "0.1.0",
+  "private": true,
+  "description": "EVE Online Sell Planner and Exploration Logger",
+  "main": "app/main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^38.8.6"
+  }
+}

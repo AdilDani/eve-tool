@@ -1,0 +1,18 @@
+# Dependencies and build output
+node_modules/
+dist/
+out/
+
+# Everything the app stores about you stays on this machine:
+# map cache, market cache, plans, the session database, ESI login tokens,
+# settings, exports and logs.
+data/*
+!data/example.txt
+!data/README.md
+config.json
+.env
+*.log
+exports/
+
+# Local Claude Code settings
+.claude/settings.local.json

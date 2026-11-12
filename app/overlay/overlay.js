@@ -1,7 +1,7 @@
 'use strict';
 
-// The in-game overlay. Clicking here never takes focus from EVE (the window
-// is not focusable on Windows); the same actions work from the hotkeys.
+// The in-game overlay. Clicking it never takes focus from EVE (the window is
+// not focusable on Windows); the four keys work without touching it.
 const api = window.esp;
 const $ = (id) => document.getElementById(id);
 
@@ -26,83 +26,100 @@ const short = (n) => {
   if (a >= 1e3) return `${Math.round(n / 1e3)}k`;
   return String(Math.round(n || 0));
 };
-// "Control+Shift+1" -> "Ctrl Shift 1"
-const keyLabel = (acc) => (acc ? acc.replace(/CommandOrControl|Control/g, 'Ctrl').replace(/\+/g, ' ') : 'no key');
-const STATE_LABEL = { pending: 'PENDING', cleared: 'CLEARED', lost: 'LOST', skipped: 'SKIPPED', left: 'LEFT' };
+const nice = (acc) => (acc ? acc.replace(/CommandOrControl|Control/g, 'Ctrl') : '');
+
+// The four keys used all the time. Skip and Pause are rare: Pause is in the
+// top bar, Skip on the current can.
+const MAIN = [
+  ['cleared', 'Cleared'],
+  ['failed', 'Failed'],
+  ['lost', 'Lost'],
+  ['siteDone', 'Site done'],
+];
+const MARK = { pending: '·', cleared: '✓', lost: '✕', skipped: '–', left: '–' };
 
 let S = null;
 let received = 0;
+let kindPick = null; // relic or data, when the user switches the can row
 
 function render() {
   if (!S) return;
   document.body.classList.toggle('locked', !!S.overlay.locked);
   document.body.classList.toggle('collapsed', !!S.overlay.collapsed);
-  $('b-lock').classList.toggle('on', !!S.overlay.locked);
-  $('b-lock').textContent = S.overlay.locked ? '◆' : '◇';
-  $('b-collapse').textContent = S.overlay.collapsed ? '▸' : '▾';
-  const rec = $('rec');
-  rec.className = `rec${S.session ? (S.session.status === 'active' ? ' on' : ' paused') : ''}`;
-  rec.title = S.session ? (S.session.status === 'active' ? `Session ${S.session.id} running` : `Session ${S.session.id} paused`) : 'No session. It starts by itself with your first scan copy or key press.';
+  $('b-collapse').textContent = S.overlay.collapsed ? '+' : '–';
+  const s = S.session;
+  $('rec').className = `rec${s ? (s.status === 'active' ? ' on' : ' paused') : ''}`;
+  $('rec').title = s ? (s.status === 'active' ? `Session ${s.id} is running` : `Session ${s.id} is paused`) : 'No session yet: it starts with your first copy or key press';
+  $('b-pause').textContent = s && s.status === 'paused' ? 'Resume' : 'Pause';
+  $('b-pause').classList.toggle('on', !!(s && s.status === 'paused'));
+  $('sys').replaceChildren(...(S.system ? [h('b', null, S.system.name), h('span', { class: 'sec', style: `color:${secColor(S.system.sec)}` }, S.system.sec.toFixed(1))] : [h('span', { style: 'color:var(--dim)' }, S.chat && !S.chat.ok ? 'system unknown' : '')]));
+  $('sys').title = S.chat ? S.chat.text : '';
 
-  // System
-  const sys = $('sys');
-  if (S.system) {
-    sys.replaceChildren(S.system.name, h('span', { class: 'sec', style: `color:${secColor(S.system.sec)}` }, S.system.sec.toFixed(1)), S.system.region ? h('span', { class: 'region' }, S.system.region) : null);
-  } else sys.replaceChildren(h('span', { class: 'dim' }, S.chat && !S.chat.ok ? 'System unknown: chat logging off?' : 'No system yet'));
-  sys.parentElement.title = S.chat ? S.chat.text : '';
-  $('sigs').textContent = S.signatures && S.signatures.total ? `${S.signatures.total} sig${S.signatures.total === 1 ? '' : 's'}` : '';
-
-  // Site and checklist
+  // Site line
   const site = S.site;
-  if (site) {
-    const done = site.containers.filter((c) => c.state !== 'pending').length;
-    $('site').replaceChildren(h('h2', { title: site.name }, site.name), h('p', null, [site.level ? `Level ${site.level}` : null, site.faction, `${done}/${site.containers.length} done`].filter(Boolean).join(' · ')));
-    $('list').replaceChildren(
-      ...site.containers.map((c) => {
-        const st = c.state === 'pending' && c.fails ? 'failed' : c.state;
-        const label = c.state === 'pending' && c.fails ? `FAIL ×${c.fails}` : STATE_LABEL[c.state];
-        return h(
-          'li',
-          { class: `${c.id === site.targetId ? 'target' : ''}${c.expected ? ' expected' : ''}`, title: c.expected ? 'Expected from the site type. Copy the d-scan to confirm.' : c.id === site.targetId ? 'The next key press applies to this container' : 'Click to make this the container the keys apply to', onclick: () => api.invoke('logger:select', c.id) },
-          h('span', { class: `state ${st}` }, label),
-          h('span', { class: 'name' }, c.name),
-          h('span', { class: 'val' }, c.isk ? short(c.isk) : ''),
-        );
-      }),
+  $('site').replaceChildren(
+    site ? h('h2', { title: site.name }, site.name) : h('h2', { class: 'none', title: S.nextSite || '' }, S.nextSite ? `Next: ${S.nextSite}` : 'No site'),
+    h('span', { class: 'isk', title: 'Loot value: this site / this session' }, `${short(site ? site.isk : 0)} / ${short(s ? s.isk : 0)}`),
+  );
+
+  // Can types to click when starting a can
+  const kind = kindPick || S.canKind || 'relic';
+  const types = (S.canTypes && S.canTypes[kind]) || [];
+  const target = site ? site.containers.find((c) => c.id === site.targetId) : null;
+  $('cans').replaceChildren(
+    h('div', { class: 'lbl' }, h('span', null, 'Starting a can? Click its type'), h('button', { title: 'Switch between relic and data cans', onclick: () => { kindPick = kind === 'relic' ? 'data' : 'relic'; render(); } }, kind === 'relic' ? 'data cans' : 'relic cans')),
+    h('div', { class: 'row' }, types.map((t) => h('button', { class: target && target.base === t ? 'on' : '', title: `Start a ${t}`, onclick: () => api.invoke('logger:startCan', { base: t, kind }) }, t))),
+  );
+
+  // The can the keys apply to
+  if (target) {
+    $('now').className = 'now';
+    $('now').replaceChildren(
+      h('span', null, 'Now: ', h('b', null, target.name)),
+      h('span', null, target.fails ? h('span', { class: 'fails' }, `${target.fails} fail${target.fails === 1 ? '' : 's'} `) : null, h('button', { class: 'txt', title: 'Leave this can (Ctrl+Shift+4)', onclick: () => api.invoke('logger:act', 'skip') }, 'skip')),
     );
   } else {
-    $('site').replaceChildren(h('h2', null, 'No site open'), h('p', null, 'Copy the d-scan (Ctrl+A, Ctrl+C) on grid'));
-    $('list').replaceChildren(h('li', { class: 'empty' }, 'Probe scanner copy: saves signatures. D-scan copy: builds this checklist. Cargo copy after a container: logs the loot.'));
+    $('now').className = 'now idle';
+    $('now').replaceChildren(h('span', null, 'Click a can type above when you start one'));
   }
 
+  // Cans done in this site, newest last
+  const rows = site ? site.containers.filter((c) => c.id !== site.targetId) : [];
+  $('list').replaceChildren(
+    ...rows.map((c) => {
+      const st = c.state === 'pending' && c.fails ? 'failed' : c.state;
+      return h(
+        'li',
+        { class: `${st}${c.expected ? ' expected' : ''}`, title: c.state === 'pending' ? 'Click to make this the can the keys apply to' : `${c.state}${c.fails ? `, ${c.fails} failed tries` : ''}`, onclick: () => c.state === 'pending' && api.invoke('logger:select', c.id) },
+        h('span', { class: 'mark' }, c.state === 'pending' && c.fails ? '!' : MARK[c.state]),
+        h('span', { class: 'name' }, c.name),
+        h('span', { class: 'val' }, c.isk ? short(c.isk) : ''),
+      );
+    }),
+  );
+
   const un = S.unassigned || [];
-  $('unassigned').hidden = !un.length;
-  if (un.length) $('unassigned').textContent = `Loot not tied to a container: ${short(un.reduce((a, b) => a + b.isk, 0))} (${un.length} item${un.length === 1 ? '' : 's'}). Fix in the main window if needed.`;
+  $('note').hidden = !un.length;
+  if (un.length) $('note').textContent = `${short(un.reduce((a, b) => a + b.isk, 0))} of loot not tied to a can (fix in the main window)`;
 
   const q = (S.questions || [])[0];
   $('question').hidden = !q;
   if (q) {
     const ask = (answer) => api.invoke('logger:answer', { type: q.type, answer });
-    $('question').replaceChildren(
-      h('p', null, 'Container? ', h('b', null, q.type)),
-      h('div', { class: 'row' }, h('button', { onclick: () => ask('yes'), title: 'Yes: hackable container, add it to checklists from now on' }, 'Yes'), h('button', { onclick: () => ask('no'), title: 'No: never ask about this again' }, 'No'), h('button', { onclick: () => ask('ignore'), title: 'Not now' }, 'Ignore')),
-    );
+    $('question').replaceChildren(h('p', null, 'Is ', h('b', null, q.type), ' a can?'), h('div', { class: 'row' }, h('button', { onclick: () => ask('yes') }, 'Yes'), h('button', { onclick: () => ask('no'), title: 'Never ask again' }, 'No'), h('button', { onclick: () => ask('ignore'), title: 'Not now' }, 'Skip')));
   }
 
-  // ISK
-  $('isk-site').textContent = short(site ? site.isk : 0);
-  $('isk-session').textContent = short(S.session ? S.session.isk : 0);
-  const hours = S.session ? S.session.activeMs / 3600000 : 0;
-  $('isk-hour').textContent = hours > 0.05 ? short(S.session.isk / hours) : '-';
-
-  // Buttons, labelled with their keys
-  $('buttons').replaceChildren(
-    ...S.actions.map((a) =>
-      h(
-        'button',
-        { class: `${a.key}${S.hotkeyProblems[a.key] ? ' warn' : ''}`, 'data-action': a.key, title: `${a.tip}. Key: ${keyLabel(S.hotkeys[a.key])}${S.hotkeyProblems[a.key] ? ` (not working: ${S.hotkeyProblems[a.key]})` : ''}`, onclick: () => api.invoke('logger:act', a.key) },
-        h('b', null, a.key === 'pause' && S.session && S.session.status === 'paused' ? 'RESUME' : a.label.toUpperCase()),
-        h('small', null, keyLabel(S.hotkeys[a.key])),
+  // The four keys. When they share a prefix (Ctrl+Shift+), say it once.
+  const accs = MAIN.map(([k]) => S.hotkeys[k] || '');
+  const prefix = accs.every((a) => a.startsWith('Control+Shift+')) ? 'Control+Shift+' : '';
+  $('keys').replaceChildren(
+    h('div', { class: 'lbl' }, prefix ? `Keys: ${nice(prefix)} and` : 'Keys'),
+    h('div', { class: 'row' },
+      MAIN.map(([key, label], i) =>
+        h('button', { class: `${key}${S.hotkeyProblems[key] ? ' warn' : ''}`, 'data-action': key, title: `${S.actions.find((a) => a.key === key).tip}. Key: ${nice(accs[i]) || 'none'}${S.hotkeyProblems[key] ? ` (not working: ${S.hotkeyProblems[key]})` : ''}`, onclick: () => api.invoke('logger:act', key) },
+          h('b', null, label),
+          h('small', null, prefix ? accs[i].slice(prefix.length) : nice(accs[i]) || '-'),
+        ),
       ),
     ),
   );
@@ -110,23 +127,22 @@ function render() {
 }
 
 function tickTimer() {
-  if (!S || !S.session) {
-    $('timer').textContent = '--:--';
-    return;
-  }
+  if (!S || !S.session) return void ($('timer').textContent = '--:--');
   const ms = S.session.activeMs + (S.session.status === 'active' ? Date.now() - received : 0);
-  const s = Math.floor(ms / 1000);
-  const hh = Math.floor(s / 3600);
-  $('timer').textContent = `${hh ? `${hh}:` : ''}${String(Math.floor((s % 3600) / 60)).padStart(hh ? 2 : 1, '0')}:${String(s % 60).padStart(2, '0')}`;
+  const t = Math.floor(ms / 1000);
+  const hh = Math.floor(t / 3600);
+  $('timer').textContent = `${hh ? `${hh}:` : ''}${String(Math.floor((t % 3600) / 60)).padStart(hh ? 2 : 1, '0')}:${String(t % 60).padStart(2, '0')}`;
 }
 
+let toastTimer = null;
 function showToast(t) {
-  const li = h('li', { class: t.kind === 'warn' ? 'warn' : t.kind === 'reminder' ? 'reminder' : '' }, t.text);
-  $('toasts').append(li);
-  while ($('toasts').children.length > 3) $('toasts').firstChild.remove();
-  setTimeout(() => li.classList.add('out'), t.kind === 'reminder' ? 12000 : 5000);
-  setTimeout(() => li.remove(), t.kind === 'reminder' ? 12700 : 5700);
-  const btn = document.querySelector(`.buttons button[data-action="${t.kind}"]`);
+  const el = $('toast');
+  el.textContent = t.text;
+  el.title = t.text;
+  el.className = `toast fresh${t.kind === 'warn' ? ' warn' : t.kind === 'reminder' ? ' reminder' : ''}`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('fresh'), t.kind === 'reminder' ? 15000 : 4000);
+  const btn = document.querySelector(`.keys button[data-action="${t.kind}"]`);
   if (btn) {
     btn.classList.add('flash');
     setTimeout(() => btn.classList.remove('flash'), 250);
@@ -134,8 +150,25 @@ function showToast(t) {
 }
 
 $('b-undo').addEventListener('click', () => api.invoke('logger:act', 'undo'));
-$('b-lock').addEventListener('click', () => api.invoke('overlay:set', { locked: !S.overlay.locked }));
+$('b-pause').addEventListener('click', () => api.invoke('logger:act', 'pause'));
 $('b-collapse').addEventListener('click', () => api.invoke('overlay:set', { collapsed: !S.overlay.collapsed }));
+
+// Corner grip: drag to resize.
+let drag = null;
+$('grip').addEventListener('mousedown', (e) => {
+  drag = { x: e.screenX, y: e.screenY, w: window.innerWidth, h: window.innerHeight };
+  e.preventDefault();
+});
+let sizing = false;
+window.addEventListener('mousemove', (e) => {
+  if (!drag || sizing) return;
+  sizing = true;
+  requestAnimationFrame(() => {
+    sizing = false;
+    if (drag) api.invoke('overlay:size', { width: drag.w + e.screenX - drag.x, height: drag.h + e.screenY - drag.y });
+  });
+});
+window.addEventListener('mouseup', () => (drag = null));
 
 api.on('logger:state', (s) => {
   S = s;

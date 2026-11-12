@@ -4,18 +4,18 @@ Electron app with two parts: the Sell Planner (paste loot, get ranked selling pl
 
 ## Exploration Logger
 
-- `logger/clipboard.js` classifies copies: probe scanner (6 tab columns, ID like ABC-123), d-scan (name, type, distance, optional type ID first), cargo (name, qty, ...). Formats taken from Pathfinder and EVEPraisal parsers, **not yet checked against the user's own copies**: when they paste real samples, add them to `test/clipboard.test.js`.
+- `logger/clipboard.js` classifies copies: probe scanner (6 tab columns, ID like ABC-123), d-scan (name, type, distance, optional type ID first), cargo (name, qty, ...). Probe scanner and d-scan formats confirmed with real copies (`test/fixtures/`, decimal commas). The user cannot copy the overview, and a d-scan may not list cans, so the main flow is: click the can type on the overlay (`store.startContainer`), then the keys.
 - `logger/store.js` is all session logic over SQLite (`logger/db.js`, built-in `node:sqlite`, no native modules). Loot = cargo above the session's high-water mark per item. Lost counts the failed try itself.
 - `logger/chatlog.js` reads Local_*.txt (UTF-16, BOM per line) for "Channel changed to Local : <system>".
 - `app/explorer.js` wires clipboard polling (300 ms), chat log, `globalShortcut` hotkeys and the overlay (`focusable: false`, always on top). `logger/sso.js` is the optional EVE login (PKCE, client ID in git-ignored config.json).
 - Hard rule: never send input or automation to the EVE client.
-- Overlay focus behaviour and hotkeys inside EVE have not been tested in-game yet.
+- The overlay works in-game (user, 2026-11-12). It was redesigned after feedback: smaller, resizable from a corner grip (transparent windows cannot be resized from edges on Windows), only four keys shown, no explanatory text. Keep it that way.
 
 ## Run it
 
     npm start                 the desktop app (Electron)
                               also: "EVE Tool" shortcut on the Desktop (electron.exe with this folder)
-    npm test                  103 tests, no network
+    npm test                  109 tests, no network
     npm run dev               the same page in a browser at http://127.0.0.1:5199
     node planner/cli.js plan --file data/example.txt
 

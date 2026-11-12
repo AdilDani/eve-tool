@@ -1,0 +1,18 @@
+23	Cargo Container	Cargo Container	-
+20065	Minmatar Control Tower Medium	Minmatar Control Tower Medium	-
+89647	Pioneer CI Pilot	Pioneer Consortium Issue	-
+35825	Odatrik - Plasma Industry	Raitaru	10,2 AU
+37135	Endur	Endurance	-
+32880	Venture - Some Pilot	Venture	-
+28659	팔라딘* - Some Pilot	Paladin	-
+35835	Odatrik - Cydaria	Athanor	15,8 AU
+30013	Scanner Probe	Core Scanner Probe I	-
+3870	Odatrik V - Moon 1 - TransStellar Shipping Storage	Gallente Mining Station	1,9 AU
+45041	Odatrik - Star	Sun K3 (Yellow Small)	2,8 AU
+26591	Shatter Alvior Wreck	Rogue Small Wreck	-
+26561	Angel Hijacker Wreck	Angel Small Wreck	-
+26935	Mercenary Elite Fighter Wreck	Mission Generic Small Wreck	-
+56743	Risen Reclaimer Wreck	Sleeper Medium Wreck	-
+52415	Fervent Vedmak Wreck	Triglavian Medium Wreck	-
+42533	Joint Harvesting Venture	♦ Venture	-
+42654	Joint Harvesting Bestower	♦ Bestower	-

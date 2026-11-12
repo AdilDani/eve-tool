@@ -204,7 +204,9 @@ function classify(text, { dict, knownType = null } = {}) {
 
   const objects = parseObjects(lines, dict, knownType);
   if (objects) {
-    if (objects.containers.length || objects.unknown.length) return { kind: 'objects', ...objects };
+    // Only a scan with at least one known container is a site. A d-scan
+    // elsewhere (ships, structures, wrecks) is ignored, and asks nothing.
+    if (objects.containers.length) return { kind: 'objects', ...objects };
     return { kind: 'other', reason: 'directional scan with no containers' };
   }
 

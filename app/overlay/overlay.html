@@ -8,35 +8,28 @@
   </head>
   <body>
     <div id="panel" class="panel">
-      <header id="bar" title="Drag to move (unless locked)">
-        <span id="rec" class="rec" title="Session running"></span>
-        <span class="brand">EVE TOOL</span>
-        <span id="timer" class="timer" title="Active session time (pauses not counted)">--:--</span>
+      <!-- Top bar: drag it to move the overlay. -->
+      <header id="bar" title="Drag here to move the overlay">
+        <span id="rec" class="rec"></span>
+        <span id="timer" class="timer">--:--</span>
+        <span id="sys" class="sys"></span>
         <span class="spacer"></span>
-        <button id="b-undo" class="icon" title="Undo the last Cleared / Hack failed / Lost / Skip / Site done">↶</button>
-        <button id="b-collapse" class="icon" title="Collapse or expand the overlay">▾</button>
-        <button id="b-lock" class="icon" title="Lock the overlay in place (no moving or resizing)">◇</button>
+        <button id="b-undo" class="txt" title="Take back the last key press or can pick">Undo</button>
+        <button id="b-pause" class="txt" title="Pause or resume the session timer (Ctrl+Shift+6)">Pause</button>
+        <button id="b-collapse" class="txt" title="Shrink the overlay to the keys only, or show everything again">–</button>
       </header>
 
-      <section id="where" class="where" title="Current system, from EVE's Local chat log">
-        <span id="sys" class="sys">No system yet</span>
-        <span id="sigs" class="dim"></span>
-      </section>
-
       <section id="site" class="site"></section>
+      <section id="cans" class="cans"></section>
+      <section id="now" class="now"></section>
       <ul id="list" class="list"></ul>
-      <section id="unassigned" class="unassigned" hidden></section>
+      <section id="note" class="note" hidden></section>
       <section id="question" class="question" hidden></section>
 
-      <section class="isk" title="Value of logged loot at the best hub buy order, before tax">
-        <div><label>SITE</label><b id="isk-site">0</b></div>
-        <div><label>SESSION</label><b id="isk-session">0</b></div>
-        <div><label>PER HOUR</label><b id="isk-hour">0</b></div>
-      </section>
-
-      <section id="buttons" class="buttons"></section>
-      <ul id="toasts" class="toasts"></ul>
+      <section id="keys" class="keys"></section>
+      <p id="toast" class="toast"></p>
     </div>
+    <div id="grip" class="grip" title="Drag to resize">◢</div>
     <script src="overlay.js"></script>
   </body>
 </html>

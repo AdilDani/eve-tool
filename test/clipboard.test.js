@@ -119,3 +119,32 @@ test('text that is none of the three is ignored', () => {
   assert.strictEqual(run('').kind, 'other');
   assert.strictEqual(run('Some Pilot\'s Helios\tHelios\t-').kind, 'other', 'a d-scan with no containers adds nothing');
 });
+
+// ---------- real copies from the game client (decimal commas, type IDs) ----------
+const fs = require('fs');
+const path = require('path');
+const fixture = (name) => fs.readFileSync(path.join(__dirname, 'fixtures', name), 'utf8');
+
+test('real probe scanner copy, nothing scanned yet', () => {
+  const r = run(fixture('probe-unscanned.txt'));
+  assert.strictEqual(r.kind, 'probe');
+  assert.deepStrictEqual(r.signatures.map((s) => [s.sigId, s.group, s.signal, Math.round(s.distanceM / 149597870700 * 100) / 100]), [['CBF-768', null, 0, 13.16], ['XZA-593', null, 0, 9.03]]);
+  assert.deepStrictEqual(r.counts, { Unscanned: 2 });
+});
+
+test('real probe scanner copy, one wormhole partly scanned', () => {
+  const r = run(fixture('probe-wormhole.txt'));
+  const [wh] = r.signatures;
+  assert.deepStrictEqual([wh.group, wh.siteName, wh.signal, wh.site.kind], ['Wormhole', 'Unstable Wormhole', 78.9, 'wormhole']);
+  assert.match(describe(r), /1 Wormhole, 1 Unscanned/);
+});
+
+test('real d-scan copy in a system: no containers, nothing to ask about', () => {
+  const r = run(fixture('dscan-odatrik.txt'));
+  assert.strictEqual(r.kind, 'other');
+  const objects = classify(fixture('dscan-odatrik.txt') + '12345\tAngel Debris\tDebris\t-\n', { dict, knownType });
+  assert.strictEqual(objects.kind, 'objects');
+  assert.deepStrictEqual(objects.containers.map((c) => c.base), ['Debris']);
+  const asked = objects.unknown.map((u) => u.type);
+  assert.ok(!asked.includes('Cargo Container') && !asked.includes('Rogue Small Wreck') && !asked.includes('Sun K3 (Yellow Small)'), `asked about: ${asked.join(', ')}`);
+});

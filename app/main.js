@@ -143,25 +143,22 @@ async function smokeExplore(prefix) {
       clipboard.writeText(text);
       await sleep(700);
     };
-    await copy(`ABC-123	Cosmic Signature	Relic Site	Ruined Guristas Temple Site	100.0%	4.32 AU
-DEF-456	Cosmic Signature	Data Site	Central Guristas Survey Site	100.0%	12.1 AU
-GHI-789	Cosmic Signature	Gas Site		22.0%	8 AU`);
-    await copy(`Guristas Remains	Remains	16 km
-Guristas Rubble	Rubble	8 km
-Guristas Ruins	Ruins	31 km
-Guristas Remains	Remains	22 km
-Guristas Remains	Remains	27 km
-Guristas Ruins	Ruins	40 km
-Strange Beacon Thing	Strange Beacon Thing	20 km`);
+    // The flow without a d-scan: probe scan, cargo, then pick each can's type.
+    await copy(`ABC-123	Cosmic Signature	Relic Site	Crumbling Angel Excavation	100,0%	4,32 AU
+GHI-789	Cosmic Signature			0,0%	8,1 AU`);
     await copy(`Core Scanner Probe I	8
 Nanite Repair Paste	20`);
+    explorer.log.startContainer('Remains', 'relic');
     explorer.act('cleared', 'smoke');
     await copy(`Core Scanner Probe I	8
 Nanite Repair Paste	20
 Thruster Console	40
 Intact Armor Plates	2`);
+    explorer.log.startContainer('Rubble', 'relic');
     explorer.act('failed', 'smoke');
     explorer.act('lost', 'smoke');
+    explorer.log.startContainer('Debris', 'relic');
+    explorer.act('failed', 'smoke');
     await sleep(2500); // prices
     const s = explorer.state();
     report.system = s.system && s.system.name;
@@ -173,6 +170,15 @@ Intact Armor Plates	2`);
     report.hotkeyProblems = s.hotkeyProblems;
     report.overlayFocusable = explorer.overlay.isFocusable();
     await shoot(explorer.overlay, 'overlay');
+    // The corner grip asks for a new size; check the window follows.
+    await explorer.overlay.webContents.executeJavaScript("window.esp.invoke('overlay:size', { width: 250, height: 300 })");
+    await sleep(300);
+    const b = explorer.overlay.getBounds();
+    report.resizedTo = [b.width, b.height];
+    await explorer.overlay.webContents.executeJavaScript("document.getElementById('b-collapse').click(); true");
+    await sleep(400);
+    await shoot(explorer.overlay, 'overlay-collapsed');
+    report.collapsedHeight = explorer.overlay.getBounds().height;
     await win.webContents.executeJavaScript("document.getElementById('tour').hidden = true; document.querySelector('[data-view=explore]').click(); true");
     await shoot(win, 'explore');
     await win.webContents.executeJavaScript("document.querySelector('[data-view=stats]').click(); true");
@@ -181,7 +187,7 @@ Intact Armor Plates	2`);
     await shoot(win, 'settings');
     await win.webContents.executeJavaScript("document.querySelector('[data-view=help]').click(); true");
     await shoot(win, 'help');
-    report.ok = !!(report.site && report.containers && report.containers.length === 6);
+    report.ok = !!(report.site && report.containers && report.containers.length === 3);
   } catch (err) {
     report.error = err.stack;
   } finally {

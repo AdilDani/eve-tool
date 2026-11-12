@@ -226,3 +226,47 @@ test('everything survives closing and reopening the database', () => {
   assert.deepStrictEqual(snap.site.containers.map((c) => c.state), ['cleared', 'pending', 'pending']);
   b.db.close();
 });
+
+test('picking the can type on the overlay, with no d-scan', () => {
+  const { log, paste } = setup();
+  log.setSystem(SYSTEMS['X-7OMU']);
+  paste('ABC-123	Cosmic Signature	Data Site	Local Angel Data Processing Center	100,0%	4,32 AU');
+  assert.strictEqual(log.snapshot().canKind, 'data', 'the scanned signature says which cans to offer');
+  assert.strictEqual(log.snapshot().nextSite, 'Local Angel Data Processing Center');
+  assert.match(log.startContainer('Mainframe', 'data'), /Hacking: Angel Mainframe/);
+  let site = log.snapshot().site;
+  assert.strictEqual(site.name, 'Local Angel Data Processing Center');
+  assert.deepStrictEqual(site.containers.map((c) => [c.name, c.state]), [['Angel Mainframe', 'pending']]);
+  log.act('failed');
+  log.act('cleared');
+  log.startContainer('Info Shard', 'data');
+  log.act('lost');
+  site = log.snapshot().site;
+  assert.deepStrictEqual(site.containers.map((c) => [c.base, c.state, c.fails]), [['Mainframe', 'cleared', 1], ['Info Shard', 'lost', 1]]);
+  log.startContainer('Databank', 'data');
+  assert.match(log.undo(), /can picked/);
+  assert.strictEqual(log.snapshot().site.containers.length, 2, 'undo removes a can that was never hacked');
+});
+
+test('picking a can selects a matching one already on the checklist', () => {
+  const { log, paste } = setup();
+  log.setSystem(SYSTEMS['X-7OMU']);
+  paste(DSCAN);
+  const ruins = log.snapshot().site.containers.find((c) => c.base === 'Ruins');
+  log.startContainer('Ruins', 'relic');
+  assert.strictEqual(log.snapshot().site.targetId, ruins.id);
+  assert.strictEqual(log.snapshot().site.containers.length, 3, 'nothing added');
+  log.startContainer('Debris', 'relic');
+  assert.strictEqual(log.snapshot().site.containers.length, 4, 'a Debris was not on the d-scan, so it is added');
+});
+
+test('a data can after a worked relic site starts a new site', () => {
+  const { log, paste } = setup();
+  log.setSystem(SYSTEMS['X-7OMU']);
+  paste(DSCAN);
+  log.act('cleared');
+  log.startContainer('Info Shard', 'data');
+  const site = log.snapshot().site;
+  assert.strictEqual(site.kind, 'data');
+  assert.deepStrictEqual(site.containers.map((c) => c.base), ['Info Shard']);
+});

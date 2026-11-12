@@ -214,6 +214,7 @@ class Explorer {
       hotkeys: this.settings.hotkeys,
       hotkeyProblems: this.hotkeyProblems,
       actions: toolSettings.ACTIONS.map(([key, label, tip]) => ({ key, label, tip })),
+      canTypes: { relic: Object.keys(this.dict.relic || {}), data: Object.keys(this.dict.data || {}) },
       overlay: this.settings.overlay,
       activity: this.activity.slice(0, 30),
       reminder: this.reminderState(),
@@ -252,13 +253,14 @@ class Explorer {
       this.overlay.showInactive();
       return;
     }
+    if (this.settings.overlay.layout !== 2) this.settings = toolSettings.save({ overlay: { ...this.settings.overlay, layout: 2, bounds: null, collapsed: false } });
     const o = this.settings.overlay;
     const area = screen.getPrimaryDisplay().workArea;
-    const bounds = o.bounds || { width: 320, height: 520, x: area.x + area.width - 340, y: area.y + 120 };
+    const bounds = o.bounds || { width: 290, height: 380, x: area.x + area.width - 310, y: area.y + 120 };
     this.overlay = new BrowserWindow({
       ...bounds,
-      minWidth: 240,
-      minHeight: 120,
+      minWidth: 220,
+      minHeight: 110,
       frame: false,
       transparent: true,
       resizable: !o.locked,
@@ -327,6 +329,7 @@ class Explorer {
     });
     handle('logger:act', (action) => this.act(String(action), 'click'));
     handle('logger:select', (id) => this.log.select(Number(id)));
+    handle('logger:startCan', ({ base, kind }) => this.toast(this.log.startContainer(String(base), kind === 'data' ? 'data' : 'relic'), 'startCan'));
     handle('logger:answer', ({ type, answer }) => {
       const res = this.log.answer(String(type), String(answer));
       if (res && res.answer === 'yes') this.dict.yes = { ...(this.dict.yes || {}), [res.type]: (this.log.snapshot().site || {}).kind || 'relic' };
@@ -386,11 +389,21 @@ class Explorer {
         const b = this.overlay.getBounds();
         if (p.collapsed) {
           this.saveOverlay({ expandedHeight: b.height });
-          this.overlay.setBounds({ ...b, height: 92 });
-        } else this.overlay.setBounds({ ...b, height: this.settings.overlay.expandedHeight || 520 });
+          this.overlay.setBounds({ ...b, height: 134 });
+        } else this.overlay.setBounds({ ...b, height: this.settings.overlay.expandedHeight || 380 });
       }
     });
     handle('overlay:show', (visible) => this.setOverlayVisible(!!visible));
+    // Resizing from the overlay's corner grip (frameless see-through windows
+    // cannot be resized from their edges on Windows).
+    handle('overlay:size', ({ width, height }) => {
+      const w = this.overlay;
+      if (!w || w.isDestroyed() || this.settings.overlay.locked) return;
+      const b = w.getBounds();
+      w.setBounds({ ...b, width: Math.round(Math.min(900, Math.max(220, width))), height: Math.round(Math.min(1200, Math.max(110, height))) });
+      clearTimeout(this.sizeSave);
+      this.sizeSave = setTimeout(() => this.saveOverlay({ bounds: w.getBounds() }), 400);
+    });
     handle('overlay:resetPosition', () => {
       this.saveOverlay({ bounds: null });
       if (this.overlay && !this.overlay.isDestroyed()) this.overlay.close();

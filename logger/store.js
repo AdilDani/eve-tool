@@ -301,6 +301,38 @@ class ExplorationLog {
     this.changed();
   }
 
+  // "I am starting this can": the can type was picked on the overlay. Picks
+  // a pending container of that type on the checklist, or adds one, and
+  // makes it the one the keys apply to. Works with no d-scan copy at all.
+  startContainer(base, kind) {
+    const { started } = this.ensureSession();
+    if (this.session().status === 'paused') this.setPaused(false);
+    let site = this.openSite();
+    if (site && kind && site.kind && !['unknown', kind].includes(site.kind)) {
+      // A data can while a relic site is open: that site is over.
+      const worked = this.containers(site.id).some((c) => c.state === 'cleared' || c.state === 'lost' || c.fails > 0);
+      if (worked) {
+        this.closeSite(site, 'done');
+        site = null;
+      }
+    }
+    if (!site) site = this.createSite(kind || null, { prefill: false });
+    else if (kind && (!site.kind || site.kind === 'unknown')) this.q('update sites set kind = ? where id = ?').run(kind, site.id);
+    const list = this.containers(site.id);
+    let c = list.find((x) => x.state === 'pending' && String(x.base).toLowerCase() === String(base).toLowerCase());
+    let created = false;
+    if (!c) {
+      const name = site.faction ? `${site.faction} ${base}` : base;
+      this.addContainer(site.id, { name, base, kind: kind || site.kind }, list.length ? Math.max(...list.map((x) => x.ord)) + 1 : 0);
+      c = this.containers(site.id).find((x) => x.state === 'pending' && x.base === base && !list.some((y) => y.id === x.id));
+      created = true;
+    }
+    this.selected.set(site.id, c.id);
+    this.logAction('startCan', { containerId: c.id, created });
+    this.changed();
+    return [started, `Hacking: ${c.name}`].filter(Boolean).join(' · ');
+  }
+
   ensureSite() {
     let site = this.openSite();
     if (!site) site = this.createSite(null);
@@ -382,7 +414,10 @@ class ExplorationLog {
     if (!last) return 'Nothing to undo';
     const u = JSON.parse(last.undo);
     if (u.attemptId) this.q('delete from attempts where id = ?').run(u.attemptId);
-    if (last.kind === 'siteDone') {
+    if (last.kind === 'startCan') {
+      const used = this.q('select count(*) n from attempts where container_id = ?').get(u.containerId).n;
+      if (u.created && !used) this.q('delete from containers where id = ?').run(u.containerId);
+    } else if (last.kind === 'siteDone') {
       this.q("update sites set status = 'open', ended_at = null where id = ?").run(u.siteId);
       for (const id of u.pending) this.q("update containers set state = 'pending', resolved_at = null where id = ?").run(id);
     } else if (last.kind !== 'failed') {
@@ -390,7 +425,7 @@ class ExplorationLog {
     }
     this.q('delete from actions where id = ?').run(last.id);
     this.changed();
-    return `Undone: ${{ cleared: 'Cleared', failed: 'Hack failed', lost: 'Lost', skip: 'Skip', siteDone: 'Site done' }[last.kind]}`;
+    return `Undone: ${{ cleared: 'Cleared', failed: 'Hack failed', lost: 'Lost', skip: 'Skip', siteDone: 'Site done', startCan: 'can picked' }[last.kind]}`;
   }
 
   // ---------- loot ----------
@@ -517,6 +552,9 @@ class ExplorationLog {
       out.signatures = { total: sigs.reduce((a, b) => a + b.n, 0), byGroup: Object.fromEntries(sigs.map((r) => [r.grp || 'Unscanned', r.n])) };
     }
     const site = this.openSite();
+    const sig = this.signatureFor(null);
+    out.canKind = site && site.kind && site.kind !== 'unknown' ? site.kind : sig ? sig.kind : null;
+    out.nextSite = !site && sig ? sig.site_name : null;
     if (site) {
       const target = this.target(site);
       const value = new Map(this.q('select container_id, sum(qty * unit_value) v from loot where site_id = ? and container_id is not null group by container_id').all(site.id).map((r) => [r.container_id, r.v]));

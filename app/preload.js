@@ -6,10 +6,10 @@ const REQUESTS = new Set([
   // Sell Planner
   'settings:get', 'settings:set', 'plan:run', 'runs:list', 'runs:get', 'map:get', 'app:info', 'claude:review', 'run:openFolder', 'run:openReport', 'open:external',
   // Exploration log
-  'logger:state', 'logger:start', 'logger:resume', 'logger:end', 'logger:act', 'logger:select', 'logger:answer', 'logger:assignLoot', 'logger:sessions', 'logger:setSystem', 'logger:paste',
+  'logger:state', 'logger:start', 'logger:resume', 'logger:end', 'logger:act', 'logger:select', 'logger:startCan', 'logger:answer', 'logger:assignLoot', 'logger:sessions', 'logger:setSystem', 'logger:paste',
   // Settings, overlay
   'tool:settings', 'tool:saveSettings', 'tool:setHotkey', 'tool:resetHotkeys', 'tool:dismissReminder', 'tool:openDataFolder', 'tool:openDict', 'tool:pickChatDir',
-  'overlay:set', 'overlay:show', 'overlay:resetPosition',
+  'overlay:set', 'overlay:show', 'overlay:size', 'overlay:resetPosition',
   // Stats and the optional EVE login
   'stats:get', 'stats:export', 'sso:status', 'sso:setClientId', 'sso:login', 'sso:logout',
 ]);

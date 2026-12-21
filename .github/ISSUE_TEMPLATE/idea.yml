@@ -1,0 +1,11 @@
+name: Idea or request
+description: Something EVE Tool should do.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: What you're trying to do, and how it could work.
+    validations:
+      required: true

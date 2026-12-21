@@ -1,6 +1,6 @@
 # EVE Tool
 
-Electron app with two parts: the Sell Planner (paste loot, get ranked selling plans) and the Exploration Logger (sessions, signatures, sites, containers, hacks and loot, logged through clipboard copies, global hotkeys and an always-on-top overlay). Repo: github.com/AdilDani/eve-tool (private). Everything, including all data, lives in this folder; `data/` is git-ignored. README.md is the user-facing documentation.
+Electron app with two parts: the Sell Planner (paste loot, get ranked selling plans) and the Exploration Logger (sessions, signatures, sites, containers, hacks and loot, logged through clipboard copies, global hotkeys and an always-on-top overlay). Repo: github.com/AdilDani/eve-tool. Everything, including all data, lives in this folder; `data/` is git-ignored. README.md is the short front page; docs/development.md and docs/exploration-logger.md hold the detail.
 
 ## Exploration Logger
 

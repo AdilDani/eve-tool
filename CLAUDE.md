@@ -79,6 +79,7 @@ Electron app with two parts: the Sell Planner (paste loot, get ranked selling pl
 ## Packaging
 
 - `npm run build` (on Windows) makes `dist/EVE-Tool-Setup-<version>.exe`. Pushing a `v*` tag runs `.github/workflows/release.yml`, which tests, builds on windows-latest and publishes a GitHub release.
+- The installed app is the Sell Planner only: `app/features.js` switches the Exploration Logger off when packaged (on from source; `EVE_TOOL_EXPLORER=1` turns it on in a packaged build for testing). Off means no Explorer, overlay, hotkeys, clipboard polling, stats or EVE login in main, and `shell.js` neither shows the Explore, Stats, Settings and ? views nor loads their scripts. To ship the logger, set `explorer: true` there.
 - Installed (`app.isPackaged`), data lives in `%APPDATA%\EVE Tool\data` and `config.json` sits inside it (`planner/paths.js`). The code is read-only inside app.asar: never write next to it.
 - Installed, "Ask an AI" only copies a request (and Paste reply saves the answer as `review.md`). The app must never start Claude Code or any agent on someone else's computer; the terminal launch is for source checkouts only. Both paths confirm first.
 

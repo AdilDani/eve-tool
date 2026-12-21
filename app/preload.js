@@ -15,8 +15,13 @@ const REQUESTS = new Set([
 ]);
 const EVENTS = new Set(['plan:progress', 'review:updated', 'logger:state', 'logger:toast']);
 
+// Which parts of the app are on, from main's features.js via the command line.
+const featureArg = process.argv.find((a) => a.startsWith('--eve-tool-features='));
+const features = featureArg ? featureArg.split('=')[1].split(',').filter(Boolean) : [];
+
 contextBridge.exposeInMainWorld('esp', {
   inApp: true,
+  features: { explorer: features.includes('explorer') },
   invoke: (name, payload) => {
     if (!REQUESTS.has(name)) return Promise.reject(new Error(`Unknown request: ${name}`));
     return ipcRenderer.invoke(name, payload);

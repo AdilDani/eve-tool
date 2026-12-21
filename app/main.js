@@ -1,8 +1,6 @@
 // Electron main process: one window, the planner behind it.
 const { app, BrowserWindow, ipcMain, shell, clipboard } = require('electron');
-const { Explorer } = require('./explorer');
-const { registerStats } = require('./stats');
-const { Sso } = require('../logger/sso');
+const { features, featureArgs } = require('./features');
 const fs = require('fs');
 const path = require('path');
 const { handlers } = require('./handlers');
@@ -48,6 +46,7 @@ function createWindow() {
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
+      additionalArguments: featureArgs(),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
@@ -117,16 +116,23 @@ app.whenReady().then(() => {
   }
   registerIpc();
   createWindow();
-  explorer = new Explorer({ getMainWindow: () => win });
-  explorer
-    .start()
-    .then(() => {
-      registerStats({ db: explorer.db, getHubs: () => explorer.settings.hubs });
-      explorer.sso = new Sso({ db: explorer.db, onLocation: (loc) => explorer.onSsoLocation(loc), onChange: () => explorer.scheduleBroadcast() });
-      explorer.sso.registerIpc();
-      explorer.sso.start();
-    })
-    .catch((err) => console.error('Exploration log failed to start:', err));
+  // The Exploration Logger (clipboard watcher, hotkeys, overlay, stats, EVE
+  // login) only starts where it is switched on: see features.js.
+  if (features.explorer) {
+    const { Explorer } = require('./explorer');
+    const { registerStats } = require('./stats');
+    const { Sso } = require('../logger/sso');
+    explorer = new Explorer({ getMainWindow: () => win });
+    explorer
+      .start()
+      .then(() => {
+        registerStats({ db: explorer.db, getHubs: () => explorer.settings.hubs });
+        explorer.sso = new Sso({ db: explorer.db, onLocation: (loc) => explorer.onSsoLocation(loc), onChange: () => explorer.scheduleBroadcast() });
+        explorer.sso.registerIpc();
+        explorer.sso.start();
+      })
+      .catch((err) => console.error('Exploration log failed to start:', err));
+  }
 
   const i = process.argv.indexOf('--smoke');
   if (i !== -1) smokeTest(process.argv[i + 1] || 'smoke', process.argv[i + 2]).finally(() => app.quit());

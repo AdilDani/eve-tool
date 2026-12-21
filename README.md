@@ -5,11 +5,13 @@ A desktop app for EVE Online with two parts:
 - **Sell Planner.** Paste loot from an inventory window and get ranked selling plans: which stations, net ISK after tax, total jumps, the lowest security on the route, gank risk and a map. Every plan is saved with an HTML report and a JSON summary.
 - **Exploration Logger.** Logs every session, system, signature, site, container, hack attempt and loot while you play, through clipboard copies and hotkeys, with a small overlay on top of EVE. Gives ISK per hour, fail rates, ISK lost to blown containers and spawn statistics.
 
+**The installer currently ships the Sell Planner only.** The Exploration Logger is still being worked on: it runs when you start the app from source (see below), and will come to the installed app later.
+
 **It never sends input to the EVE client.** It reads your clipboard, reads EVE's own chat log files, calls the public EVE API (ESI), and listens to your hotkeys. One key press from you is one logged action in the app.
 
 ## Install
 
-Download `EVE-Tool-Setup-<version>.exe` from the [latest release](https://github.com/AdilDani/eve-tool/releases/latest) and run it. It installs for your user only (no admin rights) and adds EVE Tool to the desktop and the Start menu. Windows only.
+Download `EVE-Tool-Setup-<version>.exe` from the [latest release](https://github.com/AdilDani/eve-tool/releases/latest) and run it. It installs for your user only (no admin rights) and adds EVE Tool to the desktop and the Start menu. Windows only. This is the Sell Planner; the sections on the overlay, keys and sites below apply to the source version.
 
 The app is not code-signed, so SmartScreen may warn the first time: **More info → Run anyway**.
 

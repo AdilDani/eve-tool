@@ -41,7 +41,9 @@ jobs:
 
             The app is not code-signed, so Windows SmartScreen may warn on first run: choose **More info → Run anyway**.
 
-            Your data (exploration log, plans, settings) is kept in `%APPDATA%\EVE Tool\data`, outside the install, so updating or uninstalling never touches it. The first sell plan downloads the map from CCP, which takes a minute.
+            This release is the **Sell Planner**: paste loot from an inventory window and get ranked selling plans with net ISK, jumps, route security, gank risk and a map. The Exploration Logger is not in it yet.
+
+            Your data (plans, settings, map cache) is kept in `%APPDATA%\EVE Tool\data`, outside the install, so updating or uninstalling never touches it. The first sell plan downloads the map from CCP, which takes a minute.
 
             **Ask an AI to check this route** does not contact any AI and runs nothing on your computer. It copies a request with the route and risk notes; paste it into the assistant of your choice, then paste its answer back with **Paste reply**.
 

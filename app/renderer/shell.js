@@ -20,8 +20,32 @@ function showView(name) {
   if (views[name] && views[name].show) views[name].show();
 }
 
+// The Exploration Logger's views (Explore, Stats, Settings, ?) exist only where
+// it is switched on: app/features.js. The browser preview always has them.
+const EXPLORER_VIEWS = ['explore', 'stats', 'settings', 'help'];
+const EXPLORER_SCRIPTS = ['explore.js', 'stats-view.js', 'settings-view.js', 'help.js'];
+const explorerOn = !api.inApp || !!(api.features && api.features.explorer);
+
+function loadScript(src) {
+  return new Promise((resolve) => {
+    const s = document.createElement('script');
+    s.src = src;
+    s.onload = resolve;
+    s.onerror = resolve;
+    document.body.append(s);
+  });
+}
+
+if (!explorerOn) {
+  for (const name of EXPLORER_VIEWS) {
+    document.querySelector(`#appnav button[data-view="${name}"]`)?.remove();
+    document.getElementById(`view-${name}`)?.remove();
+  }
+}
+const ready = explorerOn ? EXPLORER_SCRIPTS.reduce((p, src) => p.then(() => loadScript(src)), Promise.resolve()) : Promise.resolve();
+
 for (const b of document.querySelectorAll('#appnav button')) b.addEventListener('click', () => showView(b.dataset.view));
-window.addEventListener('DOMContentLoaded', () => {
+ready.then(() => {
   let last = 'sell';
   try {
     last = localStorage.getItem('evetool.view') || 'sell';

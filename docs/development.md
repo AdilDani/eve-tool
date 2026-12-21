@@ -51,11 +51,9 @@ The probe scanner and d-scan parsers are tested against real copies from the gam
 
 ## Releasing
 
-Bump `version` in `package.json`, commit, then push a tag:
-
-```bash
-git tag v0.2.0
-git push origin v0.2.0
-```
-
-The Release workflow (`.github/workflows/release.yml`) runs the tests on Windows, builds the installer and attaches it to a GitHub release for that tag.
+Releases are automatic. Every push to `main` that changes code (anything but
+Markdown, `docs/` and issue templates) runs `.github/workflows/release.yml`
+on Windows: it runs the tests, builds the installer and publishes it as a new
+GitHub release, `v<major>.<minor>.<run number>`. To start a new minor or major
+line, change `version` in `package.json`. The workflow can also be started by
+hand from the Actions tab.

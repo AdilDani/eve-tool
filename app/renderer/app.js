@@ -20,7 +20,7 @@ function httpBridge() {
   return {
     inApp: false,
     invoke: async (name, payload) => {
-      if (['claude:review', 'run:openFolder', 'open:external'].includes(name)) throw new Error('This button works in the desktop app, not in the browser preview.');
+      if (['claude:review', 'claude:mode', 'claude:copyRequest', 'claude:pasteReply', 'run:openFolder', 'open:external'].includes(name)) throw new Error('This button works in the desktop app, not in the browser preview.');
       if (name !== 'plan:run') return call(name, payload);
       const timer = setInterval(async () => {
         try {
@@ -517,14 +517,54 @@ function shipTab(o) {
   ];
 }
 
+// Asks before anything happens, and says what will. The installed app only
+// copies a request for the user to paste into an AI assistant of their own;
+// a source checkout can instead open Claude Code in a terminal.
+const CONFIRM_COPY = (n) =>
+  `Ask an AI assistant to check option ${n}?\n\n`
+  + 'This will copy a request to your clipboard: the route, the cargo and the risk notes from this plan. '
+  + 'Paste it into Claude, ChatGPT or another assistant, ideally one with web search.\n\n'
+  + 'Nothing is sent anywhere and nothing runs on your computer. '
+  + 'When the assistant answers, copy its reply and press "Paste reply" to keep it with this plan.';
+const CONFIRM_TERMINAL = (n) =>
+  `Ask Claude Code to check option ${n}?\n\n`
+  + 'This will open a terminal and start Claude Code in this project folder. It searches the web for recent '
+  + 'gank reports on the route, may run the planner and add intel notes, and writes its verdict into this plan.\n\n'
+  + 'Claude Code must be installed and signed in. It runs on your computer until you close the terminal.';
+
 function claudeTab(o) {
   const p = state.plan;
   const note = state.claudeNote.get(p.id);
   const ask = async (e) => {
-    e.target.disabled = true;
+    const button = e.target;
+    let mode = 'copy';
     try {
-      const res = await api.invoke('claude:review', { runId: p.id, option: o.n });
-      state.claudeNote.set(p.id, `Claude is checking this plan in a ${res.terminal} window. Its verdict will appear here when it is written.`);
+      mode = await api.invoke('claude:mode');
+    } catch {
+      /* browser preview: falls through to the error below */
+    }
+    if (!confirm(mode === 'terminal' ? CONFIRM_TERMINAL(o.n) : CONFIRM_COPY(o.n))) return;
+    button.disabled = true;
+    try {
+      if (mode === 'terminal') {
+        const res = await api.invoke('claude:review', { runId: p.id, option: o.n });
+        state.claudeNote.set(p.id, `Claude is checking this plan in a ${res.terminal} window. Its verdict will appear here when it is written.`);
+      } else {
+        await api.invoke('claude:copyRequest', { runId: p.id, option: o.n });
+        state.claudeNote.set(p.id, 'Request copied. Paste it into your AI assistant, then copy its answer and press Paste reply.');
+      }
+    } catch (err) {
+      state.claudeNote.set(p.id, cleanError(err.message));
+    }
+    renderTabs();
+  };
+  const paste = async () => {
+    try {
+      await api.invoke('claude:pasteReply', p.id);
+      const run = await api.invoke('runs:get', p.id);
+      if (run && run.review) state.plan.review = run.review;
+      state.claudeNote.set(p.id, 'Saved with this plan.');
+      refreshRuns();
     } catch (err) {
       state.claudeNote.set(p.id, cleanError(err.message));
     }
@@ -534,9 +574,11 @@ function claudeTab(o) {
     h(
       'div',
       { class: 'block' },
-      h('div', { class: 'actions' }, h('button', { onclick: ask }, p.review ? 'Ask Claude again' : 'Ask Claude to check this route'), api.inApp ? h('button', { class: 'link', title: 'The whole plan as one HTML page, saved in the plan folder', onclick: () => api.invoke('run:openReport', p.id).catch((e) => showError(cleanError(e.message))) }, 'Open HTML report') : null,
+      h('div', { class: 'actions' }, h('button', { onclick: ask }, p.review ? 'Ask again' : 'Ask an AI to check this route'),
+        api.inApp ? h('button', { class: 'link', title: 'Save the assistant\'s answer from your clipboard with this plan', onclick: paste }, 'Paste reply') : null,
+        api.inApp ? h('button', { class: 'link', title: 'The whole plan as one HTML page, saved in the plan folder', onclick: () => api.invoke('run:openReport', p.id).catch((e) => showError(cleanError(e.message))) }, 'Open HTML report') : null,
         api.inApp ? h('button', { class: 'link', onclick: () => api.invoke('run:openFolder', p.id) }, 'Open plan folder') : null),
-      h('p', { class: 'muted' }, note || 'Claude reads recent forum and news reports about the risky systems on this route, and can answer what-ifs.'),
+      h('p', { class: 'muted' }, note || 'An AI assistant can read recent forum and news reports about the risky systems on this route, and answer what-ifs.'),
       p.review ? renderMarkdown(p.review) : null,
     ),
   ];
@@ -642,7 +684,7 @@ async function refreshRuns() {
   put($('runs'), 
     ...runs.map((r) => {
       const when = new Date(r.createdAt).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-      const li = h('li', { onclick: () => openRun(r.id), title: `${plural(r.items, 'item type')} from ${r.start}${r.hasReview ? ', reviewed by Claude' : ''}` }, h('span', null, when), h('span', { class: 'num' }, short(r.bestNet)));
+      const li = h('li', { onclick: () => openRun(r.id), title: `${plural(r.items, 'item type')} from ${r.start}${r.hasReview ? ', reviewed' : ''}` }, h('span', null, when), h('span', { class: 'num' }, short(r.bestNet)));
       li.dataset.id = r.id;
       if (state.plan && state.plan.id === r.id) li.classList.add('current');
       return li;
@@ -683,7 +725,7 @@ async function onReviewUpdated({ id }) {
   const run = await api.invoke('runs:get', id).catch(() => null);
   if (!run || !run.review) return;
   state.plan.review = run.review;
-  state.claudeNote.set(id, 'Claude has finished. Its verdict is below.');
+  state.claudeNote.set(id, 'The review is below.');
   state.tab = 'claude';
   renderTabs();
 }

@@ -34,7 +34,21 @@ class Explorer {
   }
 
   // ---------- start ----------
+  // The window asks for state as soon as it loads, but on a first run start()
+  // waits for the map download. Requests are registered at once and wait for
+  // start() to finish, instead of failing with "no handler registered".
   async start() {
+    let markReady;
+    this.ready = new Promise((resolve) => (markReady = resolve));
+    this.registerIpc();
+    try {
+      await this.startInner();
+    } finally {
+      markReady();
+    }
+  }
+
+  async startInner() {
     this.settings = toolSettings.load();
     this.dict = this.loadDict();
     this.db = open(DB_FILE);
@@ -77,7 +91,6 @@ class Explorer {
     this.clipTimer = setInterval(() => this.pollClipboard(), 300);
 
     this.registerHotkeys();
-    this.registerIpc();
     if (this.settings.overlay.visible) this.openOverlay();
   }
 
@@ -311,7 +324,11 @@ class Explorer {
 
   // ---------- requests from the window and the overlay ----------
   registerIpc() {
-    const handle = (name, fn) => ipcMain.handle(name, async (_e, payload) => fn(payload));
+    const handle = (name, fn) =>
+      ipcMain.handle(name, async (_e, payload) => {
+        await this.ready;
+        return fn(payload);
+      });
     handle('logger:state', () => this.state());
     handle('logger:start', () => this.toast(this.log.startSession().toast, 'session'));
     handle('logger:resume', (id) => this.toast(this.log.resumeSession(id || null).toast, 'session'));

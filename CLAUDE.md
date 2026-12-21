@@ -31,7 +31,7 @@ Electron app with two parts: the Sell Planner (paste loot, get ranked selling pl
   - `risk.js` zKillboard gank digest per system, last-hour kills, gank math, ship advice, intel notes
   - `plan.js` orchestration, listing-vs-instant advice, recommendation, saves `data/runs/<id>/plan.json`
   - `cli.js` command line; `ships.json` ship presets and gank assumptions
-- `app/` — Electron shell. `main.js` (window, IPC, review watcher, `--smoke` self-check), `preload.js` (fixed list of requests), `handlers.js` (shared with the dev server), `claude.js` (opens a terminal running Claude Code), `renderer/` (the page, plain JS: `app.js`, and `map.js` for the star map).
+- `app/` — Electron shell. `main.js` (window, IPC, review watcher, `--smoke` self-check), `preload.js` (fixed list of requests), `handlers.js` (shared with the dev server), `claude.js` ("Ask an AI": copies a self-contained request; from source only, can open a terminal running Claude Code), `renderer/` (the page, plain JS: `app.js`, and `map.js` for the star map).
 - `tools/dev-server.js` — browser preview of the page; cannot open terminals.
 - `tools/crosscheck.js` — compares the search against brute force over every station combination.
 - `test/` — `node --test`; `helpers.js` holds a six-system toy map.
@@ -75,6 +75,12 @@ Electron app with two parts: the Sell Planner (paste loot, get ranked selling pl
 - Space separates groups, not boxes. Colour only for security, risk and the one action button.
 - Do not add always-visible controls or panels; fold new options into Settings or a tab.
 - The star map lives in the Route tab and is drawn like the in-game map: gates as faint lines, region names, every route system labelled with name and security. Two views: Route, and Where it sells.
+
+## Packaging
+
+- `npm run build` (on Windows) makes `dist/EVE-Tool-Setup-<version>.exe`. Pushing a `v*` tag runs `.github/workflows/release.yml`, which tests, builds on windows-latest and publishes a GitHub release.
+- Installed (`app.isPackaged`), data lives in `%APPDATA%\EVE Tool\data` and `config.json` sits inside it (`planner/paths.js`). The code is read-only inside app.asar: never write next to it.
+- Installed, "Ask an AI" only copies a request (and Paste reply saves the answer as `review.md`). The app must never start Claude Code or any agent on someone else's computer; the terminal launch is for source checkouts only. Both paths confirm first.
 
 ## Not done
 

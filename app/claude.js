@@ -1,5 +1,9 @@
-// Opens a terminal running Claude Code in this project, with a prompt that
-// invokes the eve-sell-planner skill for one saved plan.
+// "Ask Claude" for a saved plan, two ways:
+//  - copyRequest: builds a self-contained request (the plan's route, cargo and
+//    risk notes) for the user to paste into any AI assistant. Nothing runs.
+//    This is the only way in the installed app.
+//  - openReview: from a source checkout only, opens a terminal running Claude
+//    Code in this project with the eve-sell-planner skill.
 const { spawn, execFile } = require('child_process');
 const fs = require('fs');
 const path = require('path');
@@ -47,6 +51,32 @@ async function buildCommand(prompt, { exe = null, preArgs = [] } = {}) {
   return { program: 'x-terminal-emulator', args: ['-e', claude, ...tail], terminal: 'terminal' };
 }
 
+function buildRequest(runId, option) {
+  buildPrompt(runId, option); // same checks on the id and option
+  const { loadRun } = require('../planner/plan');
+  const { printPlan } = require('../planner/cli');
+  const run = loadRun(String(runId));
+  if (!run) throw new Error('That plan is no longer on disk.');
+  const n = Math.round(Number(option));
+  return [
+    'I play EVE Online and plan to haul loot to sell along the route below. Please check it for current danger before I undock.',
+    '',
+    'For each system marked HIGH or MEDIUM risk, and any low-sec system on the route, look for reports from the last two weeks',
+    '(r/Eve, forums.eveonline.com, zKillboard): gank fleets, gate camps, events. Use web search if you can.',
+    '',
+    'Reply with:',
+    '1. A verdict line: Go, Go with care, or Don\'t.',
+    '2. The reasons, each with its source and date.',
+    '3. What to do differently, if anything (detour, split the cargo, another ship, time of day).',
+    '',
+    'Do not redo the ISK or jump arithmetic below; it comes from live market data.',
+    '',
+    '--- Plan ---',
+    // Without the saved-file and ESI budget lines: they only mean something here.
+    printPlan({ ...run, dir: null, http: null }, n),
+  ].join('\n');
+}
+
 async function openReview(runId, option, { dryRun = false } = {}) {
   const prompt = buildPrompt(runId, option);
   const planFile = path.join(dirs.runs, String(runId), 'plan.json');
@@ -60,4 +90,4 @@ async function openReview(runId, option, { dryRun = false } = {}) {
   return { ok: true, terminal: cmd.terminal, command: [cmd.program, ...cmd.args], reviewFile: path.join(dirs.runs, String(runId), 'review.md') };
 }
 
-module.exports = { buildPrompt, buildCommand, openReview, findOnPath };
+module.exports = { buildPrompt, buildRequest, buildCommand, openReview, findOnPath };

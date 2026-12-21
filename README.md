@@ -7,7 +7,13 @@ A desktop app for EVE Online with two parts:
 
 **It never sends input to the EVE client.** It reads your clipboard, reads EVE's own chat log files, calls the public EVE API (ESI), and listens to your hotkeys. One key press from you is one logged action in the app.
 
-## Setup
+## Install
+
+Download `EVE-Tool-Setup-<version>.exe` from the [latest release](https://github.com/AdilDani/eve-tool/releases/latest) and run it. It installs for your user only (no admin rights) and adds EVE Tool to the desktop and the Start menu. Windows only.
+
+The app is not code-signed, so SmartScreen may warn the first time: **More info → Run anyway**.
+
+### From source
 
 Needs Windows, [Node.js](https://nodejs.org) 22 or newer, and git.
 
@@ -32,7 +38,13 @@ Lets the app see your system as a backup for the chat log, pause the session whi
 1. At [developers.eveonline.com](https://developers.eveonline.com), create an application.
 2. Connection type: Authentication & API Access. Callback URL: `http://localhost:51515/callback`.
 3. Scopes: `esi-location.read_location.v1 esi-location.read_ship_type.v1 esi-location.read_online.v1 esi-assets.read_assets.v1 esi-wallet.read_character_wallet.v1`.
-4. In the app, Settings > EVE login: paste the Client ID (saved in `config.json`, which git ignores; see `config.example.json`) and press Log in with EVE. No secret key is used.
+4. In the app, Settings > EVE login: paste the Client ID (saved in `config.json` in the data folder when installed, or beside the code when run from source, where git ignores it; see `config.example.json`) and press Log in with EVE. No secret key is used.
+
+### Optional: a second opinion from an AI
+
+On a plan's **Second opinion** tab, **Ask an AI to check this route** asks first, then copies a request to your clipboard: the route, the cargo and the risk notes. Paste it into any assistant (Claude, ChatGPT, Gemini…), ideally one with web search, so it can look for recent gate camps and gank reports. Copy its answer and press **Paste reply** to keep it with the plan.
+
+The app itself never contacts an AI and never runs anything on your computer for one. Run from source, the same button can instead open [Claude Code](https://claude.com/claude-code) in a terminal with the project's `eve-sell-planner` skill, which writes the review straight into the plan.
 
 ## Keys
 
@@ -62,7 +74,7 @@ The ? tab in the app has the same cheat sheet, and a short tour can be replayed 
 
 ## Where data is stored
 
-Everything stays on your computer, in the `data` folder inside the app folder. Git ignores all of it.
+Everything stays on your computer. Installed, it is in `%APPDATA%\EVE Tool\data`, outside the install, so updating or uninstalling never touches it. Run from source, it is the `data` folder inside the project, which git ignores. Settings > Open the data folder takes you there.
 
 | Path | What |
 |---|---|
@@ -78,6 +90,7 @@ Everything stays on your computer, in the `data` folder inside the app folder. G
 ## For developers
 
 ```bash
+npm run build                                     # Windows installer in dist/ (run on Windows)
 npm test                                          # 109 tests, no network
 node planner/cli.js plan --file data/example.txt  # Sell Planner from the command line
 npm run dev                                       # Sell tab in a browser at http://127.0.0.1:5199
@@ -88,3 +101,14 @@ npx electron . --smoke-explore out                # drives the logger and overla
 Layout: `planner/` is the Sell Planner logic, `logger/` the exploration logic (clipboard classification, database, sessions, chat log, valuation, stats, EVE login), `app/` the Electron windows, `test/` the tests. The Claude Code skill for sell plans is in `.claude/skills/eve-sell-planner/`.
 
 The probe scanner and d-scan parsers are tested against real copies from the game client (`test/fixtures/`), including decimal commas. Container names and site layouts come from EVE University's wiki. If your client copies something differently, paste a sample into an issue and the parser and its tests can be adjusted.
+
+### Releasing
+
+Bump `version` in `package.json`, commit, then push a tag:
+
+```bash
+git tag v0.2.0
+git push origin v0.2.0
+```
+
+The Release workflow (`.github/workflows/release.yml`) runs the tests on Windows, builds the installer and attaches it to a GitHub release for that tag.

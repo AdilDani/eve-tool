@@ -10,10 +10,9 @@ const fs = require('fs');
 const http = require('http');
 const path = require('path');
 const { ipcMain, shell } = require('electron');
-const { dirs, readJson, writeJson } = require('../planner/paths');
+const { dirs, files, readJson, writeJson } = require('../planner/paths');
 
-const ROOT = path.join(__dirname, '..');
-const CONFIG_FILE = path.join(ROOT, 'config.json');
+const CONFIG_FILE = files.config;
 const TOKEN_FILE = path.join(dirs.data, 'sso.json');
 const AUTH = 'https://login.eveonline.com/v2/oauth/authorize';
 const TOKEN = 'https://login.eveonline.com/v2/oauth/token';

@@ -16,3 +16,4 @@ exports/
 
 # Local Claude Code settings
 .claude/settings.local.json
+assets/icon.png

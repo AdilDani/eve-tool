@@ -9,9 +9,49 @@
     "test": "node --test \"test/*.test.js\"",
     "plan": "node planner/cli.js plan",
     "setup": "node planner/cli.js setup",
-    "dev": "node tools/dev-server.js"
+    "dev": "node tools/dev-server.js",
+    "icon": "node tools/make-icon.js",
+    "build": "npm run icon && electron-builder --win"
   },
   "devDependencies": {
-    "electron": "^38.8.6"
+    "electron": "^38.8.6",
+    "electron-builder": "^26.18.0"
+  },
+  "author": "Adil Dani",
+  "license": "UNLICENSED",
+  "build": {
+    "appId": "com.adildani.eve-tool",
+    "productName": "EVE Tool",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "package.json",
+      "app/**/*",
+      "planner/**/*",
+      "logger/**/*",
+      "!**/*.test.js"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png",
+      "artifactName": "EVE-Tool-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "EVE Tool",
+      "deleteAppDataOnUninstall": false
+    }
   }
 }

@@ -1,0 +1,48 @@
+# Builds the Windows installer and attaches it to a GitHub release.
+# Runs when a version tag is pushed (git tag v0.2.0 && git push origin v0.2.0),
+# or by hand from the Actions tab for a tag that already exists.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to build and release, e.g. v0.2.0
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run icon
+      - run: npx electron-builder --win --publish never
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
+          name: EVE Tool ${{ github.event.inputs.tag || github.ref_name }}
+          files: dist/*.exe
+          fail_on_unmatched_files: true
+          body: |
+            **Download `EVE-Tool-Setup-*.exe` below and run it.** It installs for your user only (no admin rights) and puts EVE Tool on your desktop and in the Start menu. Windows only.
+
+            The app is not code-signed, so Windows SmartScreen may warn on first run: choose **More info → Run anyway**.
+
+            Your data (exploration log, plans, settings) is kept in `%APPDATA%\EVE Tool\data`, outside the install, so updating or uninstalling never touches it. The first sell plan downloads the map from CCP, which takes a minute.
+
+            **Ask an AI to check this route** does not contact any AI and runs nothing on your computer. It copies a request with the route and risk notes; paste it into the assistant of your choice, then paste its answer back with **Paste reply**.
+
+            The app never sends input to the EVE client.

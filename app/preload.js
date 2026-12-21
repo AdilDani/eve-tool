@@ -4,7 +4,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 const REQUESTS = new Set([
   // Sell Planner
-  'settings:get', 'settings:set', 'plan:run', 'runs:list', 'runs:get', 'map:get', 'app:info', 'claude:review', 'run:openFolder', 'run:openReport', 'open:external',
+  'settings:get', 'settings:set', 'plan:run', 'runs:list', 'runs:get', 'map:get', 'app:info', 'claude:review', 'claude:mode', 'claude:copyRequest', 'claude:pasteReply', 'run:openFolder', 'run:openReport', 'open:external',
   // Exploration log
   'logger:state', 'logger:start', 'logger:resume', 'logger:end', 'logger:act', 'logger:select', 'logger:startCan', 'logger:answer', 'logger:assignLoot', 'logger:sessions', 'logger:setSystem', 'logger:paste',
   // Settings, overlay

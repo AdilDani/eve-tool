@@ -6,7 +6,7 @@ const { Sso } = require('../logger/sso');
 const fs = require('fs');
 const path = require('path');
 const { handlers } = require('./handlers');
-const { openReview } = require('./claude');
+const { openReview, buildRequest } = require('./claude');
 const { dirs, ensureDirs } = require('../planner/paths');
 const { pruneCache } = require('../planner/http');
 
@@ -66,10 +66,29 @@ function registerIpc() {
   for (const [name, fn] of Object.entries(handlers)) {
     ipcMain.handle(name, (_event, payload) => (name === 'plan:run' ? fn(payload, (e) => send('plan:progress', e)) : fn(payload)));
   }
+  // Installed copies only ever copy a request: the app must not start an AI
+  // agent on someone else's computer. Launching Claude Code in a terminal is
+  // kept for running from source, where the project and its skill exist.
+  ipcMain.handle('claude:mode', () => (app.isPackaged ? 'copy' : 'terminal'));
+  ipcMain.handle('claude:copyRequest', (_event, payload) => {
+    clipboard.writeText(buildRequest(payload && payload.runId, payload && payload.option));
+    return { ok: true };
+  });
   ipcMain.handle('claude:review', async (_event, payload) => {
+    if (app.isPackaged) throw new Error('Not available in the installed app.');
     const res = await openReview(payload && payload.runId, payload && payload.option);
     watchReview(String(payload.runId), res.reviewFile);
     return { ok: true, terminal: res.terminal };
+  });
+  // Saves the assistant's answer, copied by the user, as the plan's review.
+  ipcMain.handle('claude:pasteReply', (_event, runId) => {
+    const id = path.basename(String(runId || ''));
+    const dir = path.join(dirs.runs, id);
+    if (!id || !fs.existsSync(path.join(dir, 'plan.json'))) throw new Error('That plan is no longer on disk.');
+    const text = clipboard.readText().trim();
+    if (!text) throw new Error('The clipboard is empty. Copy the assistant\'s answer first.');
+    fs.writeFileSync(path.join(dir, 'review.md'), `${text}\n`, 'utf8');
+    return { ok: true };
   });
   ipcMain.handle('run:openFolder', async (_event, id) => {
     const dir = path.join(dirs.runs, path.basename(String(id || '')));

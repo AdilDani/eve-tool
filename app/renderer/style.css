@@ -16,7 +16,16 @@
   --warn: #e3b341;
   --bad: #ec5a5e;
   --mono: ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace;
+  color-scheme: dark; /* native controls (selects, number spinners) in dark too */
 }
+
+/* Thin dark scrollbars everywhere, instead of the white native ones: the
+   paste box (long item names scroll sideways), the plan pane, tables. */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { background: #2a3441; border-radius: 6px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background-color: #3a4656; }
+::-webkit-scrollbar-button { display: none; }
 
 * { box-sizing: border-box; }
 html, body { height: 100%; }
